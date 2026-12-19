@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>flipchart</title>
+        <script type="module" src="v1/flipchart.js"></script>
+    </head>
+    <body>
+        <fc-deck>
+            <fc-slide center>
+                <h1>flipchart</h1>
+                <p class="lead">Presentations in a single HTML file.</p>
+            </fc-slide>
+
+            <fc-slide>
+                <h2>Plain HTML stays plain</h2>
+                <p>Headings, paragraphs, lists and <code>code</code> need no components.</p>
+                <ul>
+                    <li>This point is visible from the start.</li>
+                    <li step>This one appears on the first step.</li>
+                    <li step>And this one on the second.</li>
+                </ul>
+            </fc-slide>
+
+            <fc-slide>
+                <h2>Comparing two things</h2>
+                <fc-columns>
+                    <fc-card heading="Today" tone="bad">
+                        <ul>
+                            <li>Three long-lived branches</li>
+                            <li>One change blocks the others</li>
+                        </ul>
+                    </fc-card>
+                    <fc-card heading="Proposal" tone="good" step>
+                        <ul>
+                            <li>One main branch and tags</li>
+                            <li>A hotfix starts from a tag</li>
+                        </ul>
+                    </fc-card>
+                </fc-columns>
+                <fc-note tone="warning" step>Database changes have to stay backward compatible.</fc-note>
+            </fc-slide>
+
+            <fc-slide>
+                <h2>Code and tables</h2>
+                <pre><code>git tag v1.4.0
+git push origin v1.4.0</code></pre>
+                <table>
+                    <tr>
+                        <th>Token</th>
+                        <th>Lives</th>
+                        <th>Used for</th>
+                    </tr>
+                    <tr>
+                        <td>Access</td>
+                        <td>minutes</td>
+                        <td>every request</td>
+                    </tr>
+                    <tr>
+                        <td>Refresh</td>
+                        <td>days</td>
+                        <td>getting a new pair</td>
+                    </tr>
+                </table>
+                <blockquote>A quote stands out on its own.</blockquote>
+            </fc-slide>
+            <fc-slide>
+                <h2>Git branches</h2>
+                <p>A hotfix starts from a tag, so unfinished work on main does not block it.</p>
+                <fc-git steps>
+                    commit
+                    commit
+                    tag v1.0
+                    branch feature
+                    commit new form
+                    switch main
+                    commit search
+                    branch hotfix from v1.0
+                    commit fix login
+                    tag v1.0.1
+                    switch main
+                    merge hotfix
+                    merge feature
+                    tag v1.1
+                </fc-git>
+            </fc-slide>
+
+            <fc-slide>
+                <h2>Logging in</h2>
+                <fc-sequence steps>
+                    Browser -> Server: login and password
+                    Server -> Server: check the password
+                    Server -> Database: save the session
+                    Server --> Browser: access token and refresh token
+                    Browser -> Server: request with the access token
+                    Server --> Browser: data
+                </fc-sequence>
+            </fc-slide>
+        </fc-deck>
+    </body>
+</html>
