@@ -14,6 +14,7 @@
             </fc-slide>
 
             <fc-slide>
+                <p class="eyebrow">Basics</p>
                 <h2>Plain HTML stays plain</h2>
                 <p>Headings, paragraphs, lists and <code>code</code> need no components.</p>
                 <ul>
@@ -43,9 +44,31 @@
             </fc-slide>
 
             <fc-slide>
-                <h2>Code and tables</h2>
-                <pre><code>git tag v1.4.0
-git push origin v1.4.0</code></pre>
+                <h2>Four cards</h2>
+                <fc-columns wrap>
+                    <fc-card heading="Plain">The default card.</fc-card>
+                    <fc-card heading="Good" tone="good">Something that works.</fc-card>
+                    <fc-card heading="Warning" tone="warning">Something to watch.</fc-card>
+                    <fc-card heading="Bad" tone="bad">Something that hurts.</fc-card>
+                </fc-columns>
+                <p class="muted">Muted text is for side remarks.</p>
+            </fc-slide>
+
+            <fc-slide>
+                <h2>Code</h2>
+                <fc-code heading="bash">
+                    git tag v1.4.0
+                    git push origin v1.4.0
+                </fc-code>
+                <fc-code>
+                    if [ -n "$TAG" ]; then
+                        git push origin "$TAG"
+                    fi
+                </fc-code>
+            </fc-slide>
+
+            <fc-slide>
+                <h2>Tables and quotes</h2>
                 <table>
                     <tr>
                         <th>Token</th>

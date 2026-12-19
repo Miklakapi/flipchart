@@ -133,6 +133,20 @@ const theme = css`
         font-size: 1.35rem;
     }
 
+    .muted {
+        color: var(--fc-muted);
+    }
+
+    /* It sits right above its heading, closer than the gap of the slide. */
+    .eyebrow {
+        margin-bottom: -0.7rem;
+        color: var(--fc-accent);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
     [step] {
         transition: opacity 250ms;
     }
