@@ -68,6 +68,27 @@
             </fc-slide>
 
             <fc-slide>
+                <h2>Walking through code</h2>
+                <p>Every step lights up the next part.</p>
+                <fc-code heading="go" highlight="1 2-4 6">
+                    func login(user, password string) (Tokens, error) {
+                        if !guard.Allow(user) {
+                            return Tokens{}, errTooManyAttempts
+                        }
+
+                        return sessions.Start(user, password)
+                    }
+                </fc-code>
+            </fc-slide>
+
+            <fc-slide>
+                <h2>Making coffee</h2>
+                <p>Every stage appears on its own step.</p>
+                <fc-flow steps>beans -> grinder -> hot water -> cup</fc-flow>
+                <fc-note step>The finer the grind, the faster the flavour comes out.</fc-note>
+            </fc-slide>
+
+            <fc-slide>
                 <h2>Tables and quotes</h2>
                 <table>
                     <tr>
