@@ -33,6 +33,11 @@ const theme = css`
         font-size: clamp(16px, min(1.6vw, 2.8vh), 34px);
     }
 
+    /* The keys still move a locked deck, the wheel and the scrollbar do not. */
+    :root:has(fc-deck[locked]) {
+        overflow: hidden;
+    }
+
     body {
         margin: 0;
         color: var(--fc-text);

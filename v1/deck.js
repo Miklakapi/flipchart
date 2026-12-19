@@ -56,7 +56,7 @@ class FcDeck extends LitElement {
         super.connectedCallback()
         addEventListener('keydown', this.onKey)
         addEventListener('scroll', this.track, { passive: true })
-        addEventListener('resize', this.track)
+        addEventListener('resize', this.onResize)
         this.addEventListener('click', this.onClick)
     }
 
@@ -64,7 +64,7 @@ class FcDeck extends LitElement {
         super.disconnectedCallback()
         removeEventListener('keydown', this.onKey)
         removeEventListener('scroll', this.track)
-        removeEventListener('resize', this.track)
+        removeEventListener('resize', this.onResize)
         this.removeEventListener('click', this.onClick)
     }
 
@@ -88,6 +88,14 @@ class FcDeck extends LitElement {
     toggleTheme(event) {
         this.theme = this.theme === 'night' ? 'paper' : 'night'
         event?.currentTarget.blur()
+    }
+
+    // A locked deck cannot be scrolled back into place by hand, so it does that itself.
+    onResize = () => {
+        if (this.hasAttribute('locked')) {
+            this.slides[this.current]?.scrollIntoView()
+        }
+        this.track()
     }
 
     onKey = (event) => {
