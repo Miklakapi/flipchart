@@ -98,9 +98,17 @@ class FcCode extends LitElement {
         markers.forEach((marker) => marker.setAttribute('step', ''))
         this.append(...markers)
 
+        const slide = this.closest('fc-slide') ?? this
         new MutationObserver(() => {
-            this.active = markers.findLastIndex((marker) => marker.hasAttribute('shown'))
-        }).observe(this, { subtree: true, attributeFilter: ['shown'] })
+            this.active = this.movedOn(slide) ? -1 : markers.findLastIndex((marker) => marker.hasAttribute('shown'))
+        }).observe(slide, { subtree: true, attributeFilter: ['shown'] })
+    }
+
+    // The code has been walked through once a step after it is shown, so it goes back to plain.
+    movedOn(slide) {
+        return [...slide.querySelectorAll('[step][shown]')].some(
+            (step) => !this.contains(step) && this.compareDocumentPosition(step) & Node.DOCUMENT_POSITION_FOLLOWING,
+        )
     }
 
     lineClass(number) {

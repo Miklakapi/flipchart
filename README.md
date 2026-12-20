@@ -94,7 +94,7 @@ Headings, paragraphs, lists, tables, quotes and inline `<code>` are plain HTML. 
 
 ## Code
 
-Indent the code along with the HTML, the extra indentation is removed. `heading` adds a title bar. `highlight` lights up lines one group per step, here line 1 and then lines 2 to 3.
+Indent the code along with the HTML, the extra indentation is removed. `heading` adds a title bar. `highlight` lights up lines one group per step, here line 1 and then lines 2 to 3. The code goes back to plain when a later step of the slide appears.
 
 ```html
 <fc-code heading="bash" highlight="1 2-3">
