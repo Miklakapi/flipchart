@@ -1,7 +1,13 @@
 import { LitElement, html, css } from './lit-all.min.js'
+import { chapterList, chapterListStyles } from './toc.js'
+import { shortcuts, shortcutsStyles } from './shortcuts.js'
 
 const forward = ['ArrowRight', 'ArrowDown', 'PageDown', ' ']
 const backward = ['ArrowLeft', 'ArrowUp', 'PageUp']
+const jumps = { ArrowRight: 1, ArrowLeft: -1 }
+
+// Looks through shadow roots, where the target of an event is only the host.
+const comesFrom = (event, selector) => event.composedPath().find((element) => element.matches?.(selector))
 
 // Where an element is on the page, whatever is on the screen right now.
 const bounds = (element) => {
@@ -16,36 +22,85 @@ class FcDeck extends LitElement {
         total: { state: true },
     }
 
-    static styles = css`
-        :host {
-            display: block;
-        }
+    static styles = [
+        chapterListStyles,
+        shortcutsStyles,
+        css`
+            :host {
+                display: block;
+            }
 
-        footer {
-            position: fixed;
-            right: 1rem;
-            bottom: 0.6rem;
-            color: var(--fc-muted);
-            font-size: 0.7rem;
-            font-variant-numeric: tabular-nums;
-        }
+            footer,
+            .help {
+                position: fixed;
+                bottom: 0.6rem;
+                color: var(--fc-muted);
+                font-size: 0.7rem;
+                font-variant-numeric: tabular-nums;
+            }
 
-        button {
-            margin-right: 0.5rem;
-            padding: 0;
-            border: none;
-            background: none;
-            color: inherit;
-            font-size: 1rem;
-            cursor: pointer;
-        }
-
-        @media print {
             footer {
+                right: 1rem;
+            }
+
+            footer button,
+            .help {
+                padding: 0;
+                border: none;
+                background: none;
+                font: inherit;
+                cursor: pointer;
+            }
+
+            footer button {
+                color: inherit;
+            }
+
+            footer .theme {
+                margin-right: 0.5rem;
+                font-size: 1rem;
+            }
+
+            .help {
+                left: 1rem;
+                opacity: 0.35;
+            }
+
+            .help:hover,
+            .help:focus-visible {
+                opacity: 1;
+            }
+
+            :host([no-help]) .help {
                 display: none;
             }
-        }
-    `
+
+            dialog {
+                box-sizing: border-box;
+                width: min(26rem, 90vw);
+                padding: 1.3rem;
+                border: 1px solid var(--fc-line);
+                border-radius: 0.8rem;
+                background: var(--fc-background);
+                color: var(--fc-text);
+            }
+
+            dialog:focus-visible {
+                outline: none;
+            }
+
+            dialog::backdrop {
+                background: rgb(0 0 0 / 0.4);
+            }
+
+            @media print {
+                footer,
+                .help {
+                    display: none;
+                }
+            }
+        `,
+    ]
 
     constructor() {
         super()
@@ -58,11 +113,27 @@ class FcDeck extends LitElement {
         return [...this.querySelectorAll(':scope > fc-slide')]
     }
 
+    // The first slide of a chapter names it.
+    get chapters() {
+        return this.slides
+            .filter((slide) => slide.hasAttribute('chapter'))
+            .map((slide) => ({ title: slide.getAttribute('chapter'), slide }))
+    }
+
+    get currentChapter() {
+        return this.chapters.findLast(({ slide }) => this.slides.indexOf(slide) <= this.current)
+    }
+
+    get openDialog() {
+        return this.shadowRoot.querySelector('dialog[open]')
+    }
+
     connectedCallback() {
         super.connectedCallback()
         addEventListener('keydown', this.onKey)
         addEventListener('scroll', this.onScroll, { passive: true })
         addEventListener('resize', this.onResize)
+        addEventListener('hashchange', this.goToHash)
         this.addEventListener('click', this.onClick)
     }
 
@@ -71,6 +142,7 @@ class FcDeck extends LitElement {
         removeEventListener('keydown', this.onKey)
         removeEventListener('scroll', this.onScroll)
         removeEventListener('resize', this.onResize)
+        removeEventListener('hashchange', this.goToHash)
         this.removeEventListener('click', this.onClick)
     }
 
@@ -126,17 +198,31 @@ class FcDeck extends LitElement {
     }
 
     onKey = (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, textarea, select, button')) {
+        if (event.ctrlKey || event.metaKey || event.altKey) {
             return
         }
 
-        if (event.key === 't') {
-            this.toggleTheme()
+        if (this.openDialog) {
+            this.onDialogKey(event)
             return
         }
 
+        if (comesFrom(event, 'input, textarea, select, button')) {
+            return
+        }
+
+        const command = { t: () => this.toggleTheme(), m: () => this.openChapters(), '?': () => this.openHelp() }[
+            event.key.toLowerCase()
+        ]
+        if (command) {
+            event.preventDefault()
+            command()
+            return
+        }
+
+        const jump = event.shiftKey && jumps[event.key]
         const back = backward.includes(event.key) || (event.key === ' ' && event.shiftKey)
-        if (!back && !forward.includes(event.key)) {
+        if (!jump && !back && !forward.includes(event.key)) {
             return
         }
 
@@ -145,12 +231,115 @@ class FcDeck extends LitElement {
         if (event.repeat) {
             return
         }
-        back ? this.back() : this.next()
+
+        if (jump) {
+            this.skip(jump)
+        } else {
+            back ? this.back() : this.next()
+        }
+    }
+
+    // The dialog closes itself on Escape, the arrows walk through its buttons.
+    onDialogKey(event) {
+        const dialog = this.openDialog
+        const key = event.key.toLowerCase()
+
+        if (key === (dialog.className === 'chapters' ? 'm' : '?')) {
+            event.preventDefault()
+            dialog.close()
+            return
+        }
+
+        const direction = backward.includes(event.key) ? -1 : forward.includes(event.key) && event.key !== ' ' ? 1 : 0
+        const buttons = [...dialog.querySelectorAll('button')]
+        if (!direction || !buttons.length) {
+            return
+        }
+
+        event.preventDefault()
+        const focused = buttons.indexOf(this.shadowRoot.activeElement)
+        buttons.at((focused + direction) % buttons.length).focus()
+    }
+
+    // The chapters are read again, and the current one gets the focus.
+    async openChapters() {
+        if (!this.chapters.length) {
+            return
+        }
+
+        this.requestUpdate()
+        await this.updateComplete
+        this.shadowRoot.querySelector('.chapters').showModal()
+        this.shadowRoot.querySelector('.chapters [aria-current]')?.focus()
+    }
+
+    openHelp() {
+        this.shadowRoot.querySelector('.shortcuts').showModal()
+    }
+
+    // A click beside the content of a dialog lands on the dialog itself.
+    onDialogClick(event) {
+        if (event.target === event.currentTarget) {
+            event.currentTarget.close()
+        }
     }
 
     onClick = (event) => {
-        if (!event.target.closest('a, button, input, summary') && getSelection().isCollapsed) {
+        const link = comesFrom(event, 'a[href^="#"]')
+        const linked = link && this.slideAt(link.hash)
+
+        if (linked && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            event.preventDefault()
+            this.goTo(linked)
+        } else if (!comesFrom(event, 'a, button, input, summary, dialog') && getSelection().isCollapsed) {
             this.reveal(event.target.closest('fc-slide'))
+        }
+    }
+
+    slideAt(hash) {
+        return document.getElementById(decodeURIComponent(hash.slice(1)))?.closest('fc-slide')
+    }
+
+    goToHash = () => {
+        const slide = this.slideAt(location.hash)
+        if (slide) {
+            this.goTo(slide)
+        }
+    }
+
+    // Jumping counts as having clicked through everything before the target,
+    // and the target starts from the beginning.
+    goTo(slide) {
+        const target = this.slides.indexOf(slide)
+        this.slides.forEach((other, index) => {
+            other.querySelectorAll('[step]').forEach((step) => step.toggleAttribute('shown', index < target))
+        })
+
+        this.openDialog?.close()
+        this.destination = undefined
+        slide.scrollIntoView({ behavior: 'instant' })
+        history.replaceState(null, '', slide.id ? `#${slide.id}` : location.href.split('#')[0])
+        this.track()
+    }
+
+    skip(direction) {
+        const slide = this.slides[this.indexAt(this.position) + direction]
+        if (slide) {
+            this.goTo(slide)
+        }
+    }
+
+    // Diagrams draw their steps only after their first render.
+    async firstUpdated() {
+        await new Promise(requestAnimationFrame)
+        this.goToHash()
+    }
+
+    // A closed dialog gives the focus back, it must not return to the button.
+    blurAnd(open) {
+        return (event) => {
+            event.currentTarget.blur()
+            open.call(this)
         }
     }
 
@@ -179,7 +368,7 @@ class FcDeck extends LitElement {
         const slide = this.slides[index]
         const shown = [...slide.querySelectorAll('[step][shown]')].at(-1)
 
-        if (shown) {
+        if (shown && !this.isFurtherUp(shown)) {
             shown.removeAttribute('shown')
             return
         }
@@ -212,6 +401,11 @@ class FcDeck extends LitElement {
         return element.getClientRects().length > 0 && bounds(element).top >= this.position + innerHeight
     }
 
+    // Such a step waits too, or it would disappear before being seen again.
+    isFurtherUp(element) {
+        return element.getClientRects().length > 0 && bounds(element).top < this.position - 1
+    }
+
     // Markers of highlighted code take no space, there is nothing to scroll to.
     keepInView(element) {
         if (!element?.getClientRects().length) {
@@ -227,12 +421,19 @@ class FcDeck extends LitElement {
     }
 
     render() {
+        const chapter = this.currentChapter
+
         return html`
             <slot @slotchange=${this.track}></slot>
+            <button class="help" title="Keyboard shortcuts (?)" @click=${this.blurAnd(this.openHelp)}>?</button>
             <footer>
-                <button title="Switch theme (T)" @click=${this.toggleTheme}>◐</button>
-                ${this.current + 1} / ${this.total}
+                <button class="theme" title="Switch theme (T)" @click=${this.toggleTheme}>◐</button>
+                <button title="Chapters (M)" @click=${this.blurAnd(this.openChapters)}>
+                    ${chapter ? `${chapter.title} · ` : ''}${this.current + 1} / ${this.total}
+                </button>
             </footer>
+            <dialog class="chapters" @click=${this.onDialogClick}>${chapterList(this, chapter?.slide)}</dialog>
+            <dialog class="shortcuts" @click=${this.onDialogClick}>${shortcuts}</dialog>
         `
     }
 }

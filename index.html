@@ -14,9 +14,16 @@
             </fc-slide>
 
             <fc-slide>
+                <h2>Contents</h2>
+                <p>Press <code>M</code> to get this list anywhere, or <code>?</code> for all the keys.</p>
+                <fc-toc></fc-toc>
+            </fc-slide>
+
+            <fc-slide chapter="Basics">
                 <p class="eyebrow">Basics</p>
                 <h2>Plain HTML stays plain</h2>
                 <p>Headings, paragraphs, lists and <code>code</code> need no components.</p>
+                <p class="muted">Know this already? <a href="#diagrams">Jump to the diagrams</a>.</p>
                 <ul>
                     <li>This point is visible from the start.</li>
                     <li step>This one appears on the first step.</li>
@@ -54,7 +61,7 @@
                 <p class="muted">Muted text is for side remarks.</p>
             </fc-slide>
 
-            <fc-slide>
+            <fc-slide chapter="Code">
                 <h2>Code</h2>
                 <fc-code heading="bash">
                     git tag v1.4.0
@@ -81,19 +88,33 @@
                 </fc-code>
             </fc-slide>
 
-            <fc-slide>
+            <fc-slide chapter="Diagrams" id="diagrams">
                 <h2>Making coffee</h2>
                 <p>Every stage appears on its own step.</p>
                 <fc-flow steps>beans -> grinder -> hot water -> cup</fc-flow>
                 <fc-note step>The finer the grind, the faster the flavour comes out.</fc-note>
             </fc-slide>
 
-            <fc-slide>
+            <fc-slide chapter="A longer read">
                 <p class="eyebrow">A longer read</p>
                 <h2>Baking bread</h2>
                 <p>
                     A slide can be longer than the screen. The keys then move through it piece by piece, so it can be
                     read like a document.
+                </p>
+                <h3>The ingredients</h3>
+                <p>
+                    Strong flour has more protein, which builds the net that holds the gas. Ordinary flour works too,
+                    but the loaf comes out a little flatter and softer.
+                </p>
+                <p>
+                    Water decides how the dough feels. More of it gives bigger holes and a stickier dough, less of it
+                    gives a tight crumb that is easy to handle. Start on the dry side and add more once it feels
+                    familiar.
+                </p>
+                <p>
+                    Salt is there for the taste and it also slows the yeast down. Yeast can be fresh or dried, the dried
+                    kind only needs about a third of the weight.
                 </p>
                 <h3>Mixing</h3>
                 <p>
@@ -104,6 +125,20 @@
                     Mix until no dry flour is left, then let the dough rest. During the rest the flour soaks up the water
                     and the dough becomes easier to work with.
                 </p>
+                <h3>Kneading</h3>
+                <p>
+                    Kneading lines the protein up into long stretchy strands. Push the dough away with the heel of your
+                    hand, fold it back, turn it a quarter and repeat.
+                </p>
+                <p>
+                    After a while it stops tearing and turns smooth. Stretch a small piece between your fingers: when it
+                    gets thin enough to let light through before it breaks, it is done.
+                </p>
+                <p>
+                    A wet dough does not need any of this. Folding it over itself a few times during the rise does the
+                    same job with less mess.
+                </p>
+                <fc-note step>Wet your hands instead of adding more flour, the dough will stick to them far less.</fc-note>
                 <h3>Rising</h3>
                 <p>
                     Yeast eats the sugars in the flour and gives off gas, which the dough traps. A warm kitchen makes this
@@ -119,6 +154,15 @@
                     it towards you, so the surface gets tight.
                 </p>
                 <p>A tight surface helps the loaf grow upwards in the oven instead of spreading to the sides.</p>
+                <h3>The second rise</h3>
+                <p>
+                    The shaped loaf rests once more, in a floured basket or a tin. It gets back the gas it lost during
+                    shaping, and this rise is usually much shorter than the first.
+                </p>
+                <p>
+                    Poke it with a floured finger. A dent that fills back slowly means it is ready, one that springs
+                    straight back means it needs longer, and one that stays means it has gone too far.
+                </p>
                 <h3>Baking</h3>
                 <p>
                     Start in a very hot oven with some steam. The steam keeps the crust soft long enough for the loaf to
@@ -127,6 +171,15 @@
                 <p>
                     Let the bread cool before cutting it. The inside is still setting, and a knife would turn it into a
                     gummy mess.
+                </p>
+                <h3>When it goes wrong</h3>
+                <p>
+                    A dense loaf usually means the dough did not rise for long enough, or the water was hot enough to
+                    kill the yeast. It should feel no warmer than your hand.
+                </p>
+                <p>
+                    A flat loaf has often risen for too long, so the net gave way. Shorten the second rise, or put the
+                    basket in the fridge to slow it down.
                 </p>
                 <fc-note tone="good" step>This note sits at the bottom and waits until the keys reach it.</fc-note>
             </fc-slide>
@@ -152,7 +205,8 @@
                 </table>
                 <blockquote>A quote stands out on its own.</blockquote>
             </fc-slide>
-            <fc-slide>
+
+            <fc-slide chapter="Git and sequences">
                 <h2>Git branches</h2>
                 <p>A hotfix starts from a tag, so unfinished work on main does not block it.</p>
                 <fc-git steps>

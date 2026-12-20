@@ -1,6 +1,7 @@
 import './theme.js'
 import './deck.js'
 import './slide.js'
+import './toc.js'
 import './columns.js'
 import './card.js'
 import './note.js'

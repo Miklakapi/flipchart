@@ -42,15 +42,33 @@ Save this as an `.html` file and open it in a browser. The engine is loaded from
 | Next step or slide          | `↓` `→` `Space` `PageDown`       |
 | Previous                    | `↑` `←` `Shift+Space` `PageUp`   |
 | Next step                   | click on the slide               |
+| Skip a whole slide            | `Shift+→` `Shift+←`            |
+| Chapters                      | `M` or click on the counter    |
 | Switch between light and dark | `T` or `◐` in the corner       |
+| List of keys                  | `?` or `?` in the corner       |
 
 Presentation remotes work too.
 
 ## Deck and slides
 
-- `<fc-deck>` holds the slides. `theme="night"` starts it dark, `locked` turns off mouse scrolling so only the keys move it.
+- `<fc-deck>` holds the slides. `theme="night"` starts it dark, `locked` turns off mouse scrolling so only the keys move it, `no-help` hides the `?` button.
 - `<fc-slide>` fills at least the screen and grows with its content. `center` centres it.
 - `step` on any element hides it until its turn.
+
+## Chapters and jumps
+
+`chapter` on a slide starts a chapter. `<fc-toc>` lists them all, and the counter shows the current one.
+
+A link to the `id` of a slide jumps there, also when the address of the presentation ends with it.
+
+```html
+<fc-slide chapter="Tags" id="tags">
+    <h2>What a tag is</h2>
+    <p>Know this already? <a href="#hotfix">Skip to hotfixes</a>.</p>
+</fc-slide>
+```
+
+A jump shows everything before the target, and the target starts from its first step.
 
 ## Text
 
