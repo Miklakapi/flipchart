@@ -76,8 +76,8 @@
 
             <fc-slide>
                 <h2>Walking through code</h2>
-                <p>Every step lights up the next part.</p>
-                <fc-code heading="go" highlight="1 2-4 6">
+                <p>Every step lights up the next part and explains it.</p>
+                <fc-code heading="go">
                     func login(user, password string) (Tokens, error) {
                         if !guard.Allow(user) {
                             return Tokens{}, errTooManyAttempts
@@ -85,6 +85,9 @@
 
                         return sessions.Start(user, password)
                     }
+                    <fc-line at="1">The function takes the credentials and hands back tokens or an error.</fc-line>
+                    <fc-line at="2-4">Too many attempts stop here, before the password is even checked.</fc-line>
+                    <fc-line at="6">Only then is the session started.</fc-line>
                 </fc-code>
             </fc-slide>
 

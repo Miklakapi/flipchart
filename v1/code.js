@@ -8,13 +8,12 @@ function dedent(text) {
     return lines.map((line) => line.slice(indent)).join('\n')
 }
 
-// "1 3-4" gives two groups: the first line, then the third and fourth.
-const parseGroups = (highlight) =>
-    highlight
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((group) => group.split('-').map(Number))
-        .map(([first, last = first]) => ({ first, last }))
+// "2" is the second line, "4-7" the fourth to the seventh.
+const parseLines = (at) => {
+    const [first, last = first] = at.split('-').map(Number)
+
+    return { first, last }
+}
 
 class FcCode extends LitElement {
     static properties = {
@@ -25,6 +24,9 @@ class FcCode extends LitElement {
     static styles = css`
         :host {
             display: block;
+        }
+
+        .box {
             overflow: hidden;
             border-radius: 0.6rem;
             background: var(--fc-code);
@@ -76,6 +78,29 @@ class FcCode extends LitElement {
             font: inherit;
             font-size: 0.85rem;
         }
+
+        .notes {
+            display: grid;
+            margin-top: 1rem;
+        }
+
+        .notes p {
+            grid-area: 1 / 1;
+            margin: 0;
+            opacity: 0;
+            transition: opacity 250ms;
+        }
+
+        .notes p.on {
+            opacity: 1;
+        }
+
+        .notes code {
+            padding: 0.1em 0.35em;
+            border-radius: 0.3em;
+            background: var(--fc-code);
+            font-size: 0.9em;
+        }
     `
 
     constructor() {
@@ -83,16 +108,19 @@ class FcCode extends LitElement {
         this.active = -1
     }
 
-    // Every highlighted group gets an empty step in light DOM, so the deck walks
-    // through them like through any other. The last one shown is the lit one.
+    // Every <fc-line> is taken out of the code and gets an empty step in light DOM,
+    // so the deck walks through them like through any other. The last one shown is the lit one.
     connectedCallback() {
         super.connectedCallback()
         if (this.lines !== undefined) {
             return
         }
 
+        const notes = [...this.querySelectorAll('fc-line')]
+        notes.forEach((note) => note.remove())
+
         this.lines = dedent(this.textContent).split('\n')
-        this.groups = parseGroups(this.getAttribute('highlight') ?? '')
+        this.groups = notes.map((note) => ({ ...parseLines(note.getAttribute('at')), text: [...note.childNodes] }))
 
         const markers = this.groups.map(() => document.createElement('i'))
         markers.forEach((marker) => marker.setAttribute('step', ''))
@@ -122,8 +150,13 @@ class FcCode extends LitElement {
 
     render() {
         return html`
-            ${this.heading ? html`<header><i></i><i></i><i></i><span>${this.heading}</span></header>` : ''}
-            <pre>${this.lines.map((line, index) => html`<span class=${this.lineClass(index + 1)}>${line + '\n'}</span>`)}</pre>
+            <div class="box">
+                ${this.heading ? html`<header><i></i><i></i><i></i><span>${this.heading}</span></header>` : ''}
+                <pre>${this.lines.map((line, index) => html`<span class=${this.lineClass(index + 1)}>${line + '\n'}</span>`)}</pre>
+            </div>
+            <div class="notes">
+                ${this.groups.map((group, index) => html`<p class=${index === this.active ? 'on' : ''}>${group.text}</p>`)}
+            </div>
         `
     }
 }

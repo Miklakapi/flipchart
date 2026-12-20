@@ -94,13 +94,15 @@ Headings, paragraphs, lists, tables, quotes and inline `<code>` are plain HTML. 
 
 ## Code
 
-Indent the code along with the HTML, the extra indentation is removed. `heading` adds a title bar. `highlight` lights up lines one group per step, here line 1 and then lines 2 to 3. The code goes back to plain when a later step of the slide appears.
+Indent the code along with the HTML, the extra indentation is removed. `heading` adds a title bar. Each `<fc-line>` after the code is one step: `at` lights up a line or a range, and its text appears under the code. The code goes back to plain when a later step of the slide appears.
 
 ```html
-<fc-code heading="bash" highlight="1 2-3">
+<fc-code heading="bash">
     git switch main
     git tag v1.4.0
     git push origin v1.4.0
+    <fc-line at="1">Start from an up to date main.</fc-line>
+    <fc-line at="2-3">Tag it and publish the tag.</fc-line>
 </fc-code>
 ```
 
