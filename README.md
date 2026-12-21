@@ -8,7 +8,7 @@ Presentations in a single HTML file, built from web components. No installation 
 
 ## Quick start
 
-Save this as an `.html` file and open it in a browser. The engine is loaded from the internet.
+Save this as an `.html` file and open it in a browser. The engine is loaded from the internet. The `<style>` hides the page until the engine is loaded, so the bare text does not flash.
 
 ```html
 <!doctype html>
@@ -18,6 +18,11 @@ Save this as an `.html` file and open it in a browser. The engine is loaded from
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>My presentation</title>
         <script type="module" src="https://miklakapi.github.io/flipchart/v1/flipchart.js"></script>
+        <style>
+            fc-deck:not(:defined) {
+                visibility: hidden;
+            }
+        </style>
     </head>
     <body>
         <fc-deck>
