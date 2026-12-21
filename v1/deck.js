@@ -121,7 +121,35 @@ class FcDeck extends LitElement {
     }
 
     get currentChapter() {
-        return this.chapters.findLast(({ slide }) => this.slides.indexOf(slide) <= this.current)
+        return this.chapters.findLast(({ slide }) => this.slides.indexOf(this.titleOf(slide) ?? slide) <= this.current)
+    }
+
+    // With chapter-titles, a slide that starts a chapter gets a title slide of its own before it.
+    // A slide with no-title is a title already.
+    titleOf(slide) {
+        const before = slide.previousElementSibling
+        return before?.hasAttribute('chapter-title') ? before : undefined
+    }
+
+    addChapterTitles() {
+        if (!this.hasAttribute('chapter-titles')) {
+            return
+        }
+
+        this.chapters
+            .filter(({ slide }) => !slide.hasAttribute('no-title') && !this.titleOf(slide))
+            .forEach(({ title, slide }) => slide.before(this.createTitleSlide(title, slide)))
+    }
+
+    createTitleSlide(title, chapterSlide) {
+        const number = this.chapters.findIndex(({ slide }) => slide === chapterSlide) + 1
+        const slide = document.createElement('fc-slide')
+        slide.setAttribute('center', '')
+        slide.setAttribute('chapter-title', '')
+        slide.innerHTML = '<p class="eyebrow"></p><h1></h1>'
+        slide.querySelector('.eyebrow').textContent = `Chapter ${number}`
+        slide.querySelector('h1').textContent = title
+        return slide
     }
 
     get openDialog() {
@@ -157,6 +185,11 @@ class FcDeck extends LitElement {
             0,
             this.slides.findLastIndex((slide) => bounds(slide).top < position + innerHeight / 2),
         )
+    }
+
+    onSlotChange = () => {
+        this.addChapterTitles()
+        this.track()
     }
 
     track = () => {
@@ -308,8 +341,10 @@ class FcDeck extends LitElement {
     }
 
     // Jumping counts as having clicked through everything before the target,
-    // and the target starts from the beginning.
-    goTo(slide) {
+    // and the target starts from the beginning. A chapter is entered through its title.
+    goTo(linked) {
+        const slide = this.titleOf(linked) ?? linked
+        const named = slide.hasAttribute('chapter-title') ? slide.nextElementSibling : slide
         const target = this.slides.indexOf(slide)
         this.slides.forEach((other, index) => {
             other.querySelectorAll('[step]').forEach((step) => step.toggleAttribute('shown', index < target))
@@ -318,7 +353,7 @@ class FcDeck extends LitElement {
         this.openDialog?.close()
         this.destination = undefined
         slide.scrollIntoView({ behavior: 'instant' })
-        history.replaceState(null, '', slide.id ? `#${slide.id}` : location.href.split('#')[0])
+        history.replaceState(null, '', named.id ? `#${named.id}` : location.href.split('#')[0])
         this.track()
     }
 
@@ -424,7 +459,7 @@ class FcDeck extends LitElement {
         const chapter = this.currentChapter
 
         return html`
-            <slot @slotchange=${this.track}></slot>
+            <slot @slotchange=${this.onSlotChange}></slot>
             <button class="help" title="Keyboard shortcuts (?)" @click=${this.blurAnd(this.openHelp)}>?</button>
             <footer>
                 <button class="theme" title="Switch theme (T)" @click=${this.toggleTheme}>◐</button>

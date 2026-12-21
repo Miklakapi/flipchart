@@ -59,6 +59,8 @@ Presentation remotes work too.
 
 `chapter` on a slide starts a chapter. `<fc-toc>` lists them all, and the counter shows the current one.
 
+`chapter-titles` on `<fc-deck>` puts a title slide before every chapter, made from the name of the chapter. `no-title` on a slide skips it, for a slide that is a title itself.
+
 A link to the `id` of a slide jumps there, also when the address of the presentation ends with it.
 
 ```html
@@ -68,7 +70,7 @@ A link to the `id` of a slide jumps there, also when the address of the presenta
 </fc-slide>
 ```
 
-A jump shows everything before the target, and the target starts from its first step.
+A jump shows everything before the target, and the target starts from its first step. A jump to the first slide of a chapter lands on its title.
 
 ## Text
 
