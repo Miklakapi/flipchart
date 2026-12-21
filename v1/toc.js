@@ -41,7 +41,7 @@ export const chapterListStyles = css`
 export const chapterList = (deck, current) => {
     const pick = (event, slide) => {
         event.currentTarget.blur()
-        deck.goTo(slide)
+        deck.enter(slide)
     }
 
     return html`

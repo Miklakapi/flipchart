@@ -323,7 +323,7 @@ class FcDeck extends LitElement {
 
         if (linked && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
             event.preventDefault()
-            this.goTo(linked)
+            this.enter(linked)
         } else if (!comesFrom(event, 'a, button, input, summary, dialog') && getSelection().isCollapsed) {
             this.reveal(event.target.closest('fc-slide'))
         }
@@ -336,14 +336,18 @@ class FcDeck extends LitElement {
     goToHash = () => {
         const slide = this.slideAt(location.hash)
         if (slide) {
-            this.goTo(slide)
+            this.enter(slide)
         }
     }
 
+    // A chapter is entered through its title.
+    enter(slide) {
+        this.goTo(this.titleOf(slide) ?? slide)
+    }
+
     // Jumping counts as having clicked through everything before the target,
-    // and the target starts from the beginning. A chapter is entered through its title.
-    goTo(linked) {
-        const slide = this.titleOf(linked) ?? linked
+    // and the target starts from the beginning.
+    goTo(slide) {
         const named = slide.hasAttribute('chapter-title') ? slide.nextElementSibling : slide
         const target = this.slides.indexOf(slide)
         this.slides.forEach((other, index) => {
