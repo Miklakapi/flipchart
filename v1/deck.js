@@ -163,6 +163,7 @@ class FcDeck extends LitElement {
         addEventListener('resize', this.onResize)
         addEventListener('hashchange', this.goToHash)
         this.addEventListener('click', this.onClick)
+        this.addEventListener('fc-show', this.onShow)
     }
 
     disconnectedCallback() {
@@ -172,6 +173,7 @@ class FcDeck extends LitElement {
         removeEventListener('resize', this.onResize)
         removeEventListener('hashchange', this.goToHash)
         this.removeEventListener('click', this.onClick)
+        this.removeEventListener('fc-show', this.onShow)
     }
 
     // While a smooth scroll is on its way, the keys count from where it is heading.
@@ -207,6 +209,25 @@ class FcDeck extends LitElement {
     scrollToPosition(top) {
         this.destination = top
         scrollTo({ top, behavior: 'smooth' })
+    }
+
+    // Puts the asked lines in the upper part of the screen, without leaving their slide.
+    // A jump lights up code on the slides before the target too, those are ignored.
+    onShow = ({ target, detail: { first, last, room } }) => {
+        const slide = target.closest('fc-slide')
+        if (slide !== this.slides[this.indexAt(this.position)]) {
+            return
+        }
+
+        const { top } = bounds(first)
+        const { bottom } = bounds(last)
+        if (top >= this.position && bottom + room <= this.position + innerHeight) {
+            return
+        }
+
+        const page = bounds(slide)
+        const end = Math.max(page.top, page.bottom - innerHeight)
+        this.scrollToPosition(Math.min(Math.max(top - innerHeight * 0.2, page.top), end))
     }
 
     updated(changed) {

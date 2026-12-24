@@ -79,7 +79,10 @@ class FcCode extends LitElement {
             font-size: 0.85rem;
         }
 
+        /* The text stays at the bottom of the screen as long as the code goes on below it. */
         .notes {
+            position: sticky;
+            bottom: 2.5rem;
             display: grid;
             margin-top: 1rem;
         }
@@ -87,6 +90,10 @@ class FcCode extends LitElement {
         .notes p {
             grid-area: 1 / 1;
             margin: 0;
+            padding: 0.7rem 1.1rem;
+            border: 1px solid var(--fc-line);
+            border-radius: 0.6rem;
+            background: var(--fc-surface);
             opacity: 0;
             transition: opacity 250ms;
         }
@@ -130,6 +137,26 @@ class FcCode extends LitElement {
         new MutationObserver(() => {
             this.active = this.movedOn(slide) ? -1 : markers.findLastIndex((marker) => marker.hasAttribute('shown'))
         }).observe(slide, { subtree: true, attributeFilter: ['shown'] })
+    }
+
+    updated(changed) {
+        if (changed.has('active')) {
+            this.showLit()
+        }
+    }
+
+    // The deck does the scrolling, the text below needs room under the lit lines.
+    showLit() {
+        const lit = this.renderRoot.querySelectorAll('.lit')
+        if (!lit.length) {
+            return
+        }
+
+        const notes = this.renderRoot.querySelector('.notes')
+        const room = notes.offsetHeight + parseFloat(getComputedStyle(notes).bottom)
+        this.dispatchEvent(
+            new CustomEvent('fc-show', { bubbles: true, detail: { first: lit[0], last: lit[lit.length - 1], room } }),
+        )
     }
 
     // The code has been walked through once a step after it is shown, so it goes back to plain.
