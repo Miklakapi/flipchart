@@ -103,8 +103,10 @@ Headings, paragraphs, lists, tables, quotes and inline `<code>` are plain HTML. 
 
 Indent the code along with the HTML, the extra indentation is removed. `heading` adds a title bar. Each `<fc-line>` after the code is one step: `at` lights up a line or a range, and its text appears under the code. In a block taller than the screen the slide scrolls to the lit lines, and the text stays at the bottom. The code goes back to plain when a later step of the slide appears.
 
+`language` colours the code: `bash`, `go`, `html`, `js`, `json`, `python`, `sql` or `yaml`. Without it the code stays plain.
+
 ```html
-<fc-code heading="bash">
+<fc-code heading="bash" language="bash">
     git switch main
     git tag v1.4.0
     git push origin v1.4.0

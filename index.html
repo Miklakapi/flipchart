@@ -68,11 +68,11 @@
 
             <fc-slide chapter="Code">
                 <h2>Code</h2>
-                <fc-code heading="bash">
+                <fc-code heading="bash" language="bash">
                     git tag v1.4.0
                     git push origin v1.4.0
                 </fc-code>
-                <fc-code>
+                <fc-code language="bash">
                     if [ -n "$TAG" ]; then
                         git push origin "$TAG"
                     fi
@@ -82,7 +82,7 @@
             <fc-slide>
                 <h2>Walking through code</h2>
                 <p>Every step lights up the next part and explains it.</p>
-                <fc-code heading="go">
+                <fc-code heading="go" language="go">
                     func login(user, password string) (Tokens, error) {
                         if !guard.Allow(user) {
                             return Tokens{}, errTooManyAttempts
@@ -94,6 +94,55 @@
                     <fc-line at="2-4">Too many attempts stop here, before the password is even checked.</fc-line>
                     <fc-line at="6">Only then is the session started.</fc-line>
                 </fc-code>
+            </fc-slide>
+
+            <fc-slide id="languages">
+                <h2>Languages</h2>
+                <fc-columns wrap>
+                    <fc-code heading="js" language="js">
+                        // Ask the server
+                        const get = async (id) => {
+                            const url = `/users/${id}`
+                            return await fetch(url)
+                        }
+                    </fc-code>
+                    <fc-code heading="python" language="python">
+                        def total(prices):
+                            """Sum with tax."""
+                            if not prices:
+                                return None
+                            return sum(prices) * 1.23
+                    </fc-code>
+                    <fc-code heading="json" language="json">
+                        {
+                            "name": "flipchart",
+                            "version": 1,
+                            "private": false
+                        }
+                    </fc-code>
+                    <fc-code heading="yaml" language="yaml">
+                        services:
+                          cache:
+                            image: redis:7
+                            # Only inside
+                            restart: "always"
+                    </fc-code>
+                    <fc-code heading="sql" language="sql">
+                        -- Newest first
+                        SELECT name, email
+                        FROM users
+                        WHERE role = 'admin'
+                        LIMIT 10;
+                    </fc-code>
+                    <fc-code heading="html" language="html">
+                        <script type="text/plain">
+                            <!-- One card -->
+                            <fc-card tone="good">
+                                <p>Done.</p>
+                            </fc-card>
+                        </script>
+                    </fc-code>
+                </fc-columns>
             </fc-slide>
 
             <fc-slide chapter="Diagrams" id="diagrams">

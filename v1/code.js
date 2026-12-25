@@ -1,4 +1,5 @@
 import { LitElement, html, css } from './lit-all.min.js'
+import { highlight } from './highlight.js'
 
 // Drops the blank lines around the code and the indentation the HTML around it gave it.
 function dedent(text) {
@@ -14,6 +15,8 @@ const parseLines = (at) => {
 
     return { first, last }
 }
+
+const paint = ({ text, kind }) => (kind ? html`<span class=${kind}>${text}</span>` : text)
 
 class FcCode extends LitElement {
     static properties = {
@@ -50,11 +53,11 @@ class FcCode extends LitElement {
             background: color-mix(in srgb, var(--fc-muted) 45%, transparent);
         }
 
-        span {
+        header span {
             margin-left: 0.6rem;
         }
 
-        pre span {
+        pre > span {
             display: block;
             margin: 0 -1.1rem;
             padding: 0 1.1rem;
@@ -69,6 +72,27 @@ class FcCode extends LitElement {
 
         .lit {
             background: color-mix(in srgb, var(--fc-accent) 16%, transparent);
+        }
+
+        .comment {
+            color: var(--fc-muted);
+            font-style: italic;
+        }
+
+        .string {
+            color: var(--fc-good);
+        }
+
+        .number {
+            color: var(--fc-warning);
+        }
+
+        .keyword {
+            color: var(--fc-accent);
+        }
+
+        .name {
+            color: color-mix(in srgb, var(--fc-accent) 50%, var(--fc-bad));
         }
 
         pre {
@@ -126,7 +150,7 @@ class FcCode extends LitElement {
         const notes = [...this.querySelectorAll('fc-line')]
         notes.forEach((note) => note.remove())
 
-        this.lines = dedent(this.textContent).split('\n')
+        this.lines = highlight(dedent(this.textContent), this.getAttribute('language'))
         this.groups = notes.map((note) => ({ ...parseLines(note.getAttribute('at')), text: [...note.childNodes] }))
 
         const markers = this.groups.map(() => document.createElement('i'))
@@ -179,7 +203,9 @@ class FcCode extends LitElement {
         return html`
             <div class="box">
                 ${this.heading ? html`<header><i></i><i></i><i></i><span>${this.heading}</span></header>` : ''}
-                <pre>${this.lines.map((line, index) => html`<span class=${this.lineClass(index + 1)}>${line + '\n'}</span>`)}</pre>
+                <pre>${this.lines.map(
+                    (tokens, index) => html`<span class=${this.lineClass(index + 1)}>${tokens.map(paint)}${'\n'}</span>`,
+                )}</pre>
             </div>
             <div class="notes">
                 ${this.groups.map((group, index) => html`<p class=${index === this.active ? 'on' : ''}>${group.text}</p>`)}
