@@ -98,6 +98,8 @@ class FcCode extends LitElement {
         pre {
             margin: 0;
             padding: 1rem 1.1rem;
+            display: grid;
+            grid-template-columns: minmax(max-content, 1fr);
             overflow-x: auto;
             font: inherit;
             font-size: 0.85rem;
