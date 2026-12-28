@@ -143,6 +143,20 @@ Every line is a separate chain.
 </fc-sequence>
 ```
 
+### Network
+
+Who talks to whom, from left to right. Every line is a chain, and an element named twice is drawn once. `-name->` labels a connection, and lines with the same label share a colour. `[name] first, second` puts a frame around elements.
+
+```html
+<fc-network steps>
+    proxy -public-> shop -> database
+    proxy -public-> blog -> database
+    [private] shop, blog, database
+</fc-network>
+```
+
+An element can be in one frame only, and connections cannot form a loop. A connection which skips a column may run behind an element.
+
 ### Git
 
 The history starts on `main`.

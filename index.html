@@ -295,6 +295,31 @@
                     Server --> Browser: data
                 </fc-sequence>
             </fc-slide>
+            <fc-slide chapter="Networks" id="networks">
+                <h2>A shop in three zones</h2>
+                <p>Lines show who talks to whom, frames show the zones of the network.</p>
+                <fc-network steps>
+                    visitor -https-> load balancer
+                    load balancer -> web 1 -sql-> database
+                    load balancer -> web 2 -sql-> database
+                    web 1 -> cache
+                    web 2 -> cache
+                    [app zone] web 1, web 2
+                    [data zone] database, cache
+                </fc-network>
+            </fc-slide>
+
+            <fc-slide>
+                <h2>Services with their own data</h2>
+                <p>Orders and accounts keep their databases to themselves.</p>
+                <fc-network>
+                    mobile app -https-> gateway
+                    gateway -orders-> orders -> orders db
+                    gateway -accounts-> accounts -> users db
+                    [order network] orders, orders db
+                    [account network] accounts, users db
+                </fc-network>
+            </fc-slide>
         </fc-deck>
     </body>
 </html>
