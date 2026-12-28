@@ -17,13 +17,14 @@ class FcNetwork extends FcDiagram {
 
     draw(network) {
         const { width, height, groups } = layout(network)
+        const outer = new Set(groups.flatMap(({ frames }) => frames.filter((f) => f.outer).map((f) => f.name)))
         const names = [
             ...new Set([
                 ...network.chains.flatMap(({ links }) => links.map(({ label }) => label)),
                 ...network.frames.map(({ name }) => name),
             ]),
-        ].filter(Boolean)
-        const color = (name) => (name ? `--line: var(--fc-${colors[names.indexOf(name) % colors.length]})` : '')
+        ].filter((name) => name && !outer.has(name))
+        const color = (name) => (names.includes(name) ? `--line: var(--fc-${colors[names.indexOf(name) % colors.length]})` : '')
 
         return svg`
             <svg viewBox="0 0 ${width} ${height}" style="width: ${width / 16}rem">

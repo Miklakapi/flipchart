@@ -1,5 +1,6 @@
 // Places the elements of fc-network: columns follow the direction of connections, and every frame or lone
-// element is a block which takes the free rows closest to what it is connected to.
+// element is a block which takes the free rows closest to what it is connected to. A frame arranges its own
+// blocks the same way.
 
 const node = { height: 42, padding: 18, character: 9 }
 const label = { character: 7.5, padding: 16 }
@@ -11,25 +12,57 @@ const margin = 2
 export function layout({ frames, chains }) {
     const links = unique(chains.flatMap((chain) => chain.links))
     const names = [...new Set([...chains.flatMap((chain) => chain.nodes), ...frames.flatMap((f) => f.members)])]
+    const tree = nestingOf(frames)
     const columns = columnsOf(names, links)
-    const rows = rowsOf(blocksOf(names, frames, columns), links)
-    const horizontal = horizontalOf(names, links, columns)
+    const rows = arrange(blocksOf(names, tree, columns, links), links)
+    const depth = Math.max(1, ...tree.map((f) => f.depth))
+    const horizontal = horizontalOf(names, links, columns, depth)
+
+    // Only two outer frames above each other need more room between the rows than one frame does.
+    const stackable = tree.filter((f) => f.children.length).length > 1
+    const pitch = row + (stackable ? (depth - 1) * frame.top * 1.5 : 0)
 
     const boxes = new Map(
         names.map((name) => {
             const { x, width } = horizontal[columns.get(name)]
-            const y = margin + frame.top + rows.get(name) * row
+            const y = margin + depth * frame.top + rows.get(name) * pitch
             return [name, { name, x, y, width, height: node.height }]
         }),
     )
-    const outlines = frames.map(({ name, members }) => outline(name, members.map((member) => boxes.get(member))))
+    const outlines = outlinesOf(tree, boxes)
     const shapes = [...boxes.values(), ...outlines]
 
     return {
         width: Math.max(...shapes.map((shape) => shape.x + shape.width)) + margin,
         height: Math.max(...shapes.map((shape) => shape.y + shape.height)) + margin,
-        groups: groupsOf(chains, frames, outlines, boxes, links.map((link) => route(link, links, boxes, frames))),
+        groups: groupsOf(chains, frames, outlines, boxes, links.map((link) => route(link, links, boxes, tree))),
     }
+}
+
+// A frame with all the elements of a smaller one goes around it.
+function nestingOf(frames) {
+    const holds = (outer, inner) => inner.members.every((member) => outer.members.includes(member))
+
+    frames.forEach((first, index) =>
+        frames.slice(index + 1).forEach((second) => {
+            const shared = first.members.some((member) => second.members.includes(member))
+            if (shared && holds(first, second) === holds(second, first)) {
+                throw new Error(`fc-network: "${first.name}" and "${second.name}" can be nested, but not overlap`)
+            }
+        }),
+    )
+
+    const sorted = frames.toSorted((a, b) => a.members.length - b.members.length)
+    const tree = sorted.map((f) => ({ ...f, children: [], depth: 1 }))
+    tree.forEach((inner, index) => {
+        const outer = tree.slice(index + 1).find((other) => holds(other, inner))
+        if (outer) {
+            outer.children.push(inner)
+            outer.depth = Math.max(outer.depth, inner.depth + 1)
+            inner.nested = true
+        }
+    })
+    return tree
 }
 
 const unique = (links) => [...new Map(links.map((link) => [`${link.from}>${link.to}`, link])).values()]
@@ -49,14 +82,11 @@ function columnsOf(names, links) {
 }
 
 // A block knows the columns it covers and the row of every member inside it.
-function blocksOf(names, frames, columns) {
-    const framed = frames.flatMap((f) => f.members)
-    const twice = framed.find((name, index) => framed.indexOf(name) !== index)
-    if (twice) {
-        throw new Error(`fc-network: "${twice}" can be in one frame only`)
-    }
+function blocksOf(names, tree, columns, links) {
+    const sortBlocks = (blocks) =>
+        blocks.sort((a, b) => a.first - b.first || names.indexOf(a.members[0]) - names.indexOf(b.members[0]))
 
-    const block = (members) => {
+    const stacked = (members) => {
         const covered = members.map((name) => columns.get(name))
         const stacks = [...new Set(covered)].map((column) => members.filter((name) => columns.get(name) === column))
         const height = Math.max(...stacks.map((stack) => stack.length))
@@ -65,15 +95,36 @@ function blocksOf(names, frames, columns) {
         )
         return { members, offsets, height, first: Math.min(...covered), last: Math.max(...covered), top: 0 }
     }
-    const lone = names.filter((name) => !framed.includes(name)).map((name) => block([name]))
 
-    return [...frames.map((f) => block(f.members)), ...lone].sort(
-        (a, b) => a.first - b.first || names.indexOf(a.members[0]) - names.indexOf(b.members[0]),
-    )
+    const framed = ({ members, children }) => {
+        if (!children.length) {
+            return stacked(members)
+        }
+        const taken = children.flatMap((child) => child.members)
+        const lone = members.filter((name) => !taken.includes(name)).map((name) => stacked([name]))
+        const inner = sortBlocks([...children.map(framed), ...lone])
+        const rows = arrange(inner, links)
+        const top = Math.min(...rows.values())
+
+        return {
+            members,
+            offsets: new Map([...rows].map(([name, at]) => [name, at - top])),
+            height: Math.max(...rows.values()) - top + 1,
+            first: Math.min(...inner.map((block) => block.first)),
+            last: Math.max(...inner.map((block) => block.last)),
+            top: 0,
+        }
+    }
+
+    const outer = tree.filter((f) => !f.nested)
+    const taken = outer.flatMap((f) => f.members)
+    const lone = names.filter((name) => !taken.includes(name)).map((name) => stacked([name]))
+
+    return sortBlocks([...outer.map(framed), ...lone])
 }
 
 // First every block follows what leads to it, then moves to the middle of what it leads to.
-function rowsOf(blocks, links) {
+function arrange(blocks, links) {
     const rows = new Map()
     const place = (block, placed, side, other) => {
         const distances = links
@@ -106,34 +157,46 @@ function closestFree(block, placed, wanted) {
 }
 
 // The space between two columns fits the longest label and both sides of a frame.
-function horizontalOf(names, links, columns) {
+function horizontalOf(names, links, columns, depth) {
     const count = Math.max(...columns.values()) + 1
     const horizontal = []
 
-    for (let column = 0, x = margin + frame.side; column < count; column++) {
+    for (let column = 0, x = margin + depth * frame.side; column < count; column++) {
         const inside = names.filter((name) => columns.get(name) === column)
         const incoming = links.filter((link) => columns.get(link.to) === column)
         const width = Math.max(...inside.map((name) => name.length * node.character + node.padding * 2))
         const text = Math.max(0, ...incoming.map((link) => (link.label ?? '').length * label.character))
 
-        x += column ? curve + 2 * frame.side + (text ? text + label.padding : 0) : 0
+        x += column ? curve + 2 * depth * frame.side + (text ? text + label.padding : 0) : 0
         horizontal.push({ x, width })
         x += width
     }
     return horizontal
 }
 
-function outline(name, members) {
-    const left = Math.min(...members.map((box) => box.x)) - frame.side
-    const top = Math.min(...members.map((box) => box.y)) - frame.top
-    const right = Math.max(...members.map((box) => box.x + box.width)) + frame.side
-    const bottom = Math.max(...members.map((box) => box.y + box.height)) + frame.bottom
+// From the smallest frame up, so an outer one goes around the outlines already drawn.
+function outlinesOf(tree, boxes) {
+    const outlines = new Map()
 
-    return { name, x: left, y: top, width: right - left, height: bottom - top }
+    tree.forEach((f) => {
+        const taken = f.children.flatMap((child) => child.members)
+        const inside = [
+            ...f.children.map((child) => outlines.get(child)),
+            ...f.members.filter((name) => !taken.includes(name)).map((name) => boxes.get(name)),
+        ]
+        const left = Math.min(...inside.map((shape) => shape.x)) - frame.side
+        const top = Math.min(...inside.map((shape) => shape.y)) - frame.top
+        const right = Math.max(...inside.map((shape) => shape.x + shape.width)) + frame.side
+        const bottom = Math.max(...inside.map((shape) => shape.y + shape.height)) + frame.bottom
+        const outer = f.children.length > 0
+
+        outlines.set(f, { name: f.name, outer, x: left, y: top, width: right - left, height: bottom - top })
+    })
+    return [...outlines.values()]
 }
 
 // The line bends near the element with many connections, so the label stays on its own straight part.
-function route(link, links, boxes, frames) {
+function route(link, links, boxes, tree) {
     const [from, to] = [boxes.get(link.from), boxes.get(link.to)]
     const start = { x: from.x + from.width, y: from.y + from.height / 2 }
     const end = { x: to.x, y: to.y + to.height / 2 }
@@ -141,11 +204,11 @@ function route(link, links, boxes, frames) {
     const bend = early ? start.x : end.x - curve
     const middle = bend + curve / 2
     const labelled = early ? (bend + curve + end.x) / 2 : (start.x + bend) / 2
-    const shared = frames.find((f) => f.members.includes(link.from) && f.members.includes(link.to))
+    const shared = tree.find((f) => f.members.includes(link.from) && f.members.includes(link.to))
 
     return {
         ...link,
-        network: link.label ?? shared?.name,
+        network: link.label ?? (shared?.children.length ? undefined : shared?.name),
         path: `M${start.x} ${start.y}H${bend}C${middle} ${start.y} ${middle} ${end.y} ${bend + curve} ${end.y}H${end.x}`,
         tip: end,
         at: { x: labelled, y: (early ? end.y : start.y) - 7 },
@@ -158,7 +221,11 @@ function groupsOf(chains, frames, outlines, boxes, links) {
     const fresh = (items) => items.filter((item) => !drawn.has(item) && drawn.add(item))
 
     const groups = chains.map((chain) => ({
-        frames: fresh(outlines.filter((_, index) => frames[index].members.some((m) => chain.nodes.includes(m)))),
+        frames: fresh(
+            outlines.filter(({ name }) =>
+                frames.some((f) => f.name === name && f.members.some((member) => chain.nodes.includes(member))),
+            ),
+        ),
         links: fresh(
             chain.links.map(({ from, to }) => links.find((link) => link.from === from && link.to === to)),
         ),
