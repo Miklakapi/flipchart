@@ -120,12 +120,21 @@ class FcCode extends LitElement {
             border: 1px solid var(--fc-line);
             border-radius: 0.6rem;
             background: var(--fc-surface);
+            /* The notes lie on top of each other, a hidden one must not catch the mouse. */
+            visibility: hidden;
             opacity: 0;
-            transition: opacity 250ms;
+            transition:
+                opacity 250ms,
+                visibility 250ms;
         }
 
         .notes p.on {
+            visibility: visible;
             opacity: 1;
+        }
+
+        .notes a {
+            color: var(--fc-accent);
         }
 
         .notes code {

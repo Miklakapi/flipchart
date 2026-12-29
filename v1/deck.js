@@ -162,6 +162,7 @@ class FcDeck extends LitElement {
         addEventListener('scroll', this.onScroll, { passive: true })
         addEventListener('resize', this.onResize)
         addEventListener('hashchange', this.goToHash)
+        this.addEventListener('pointerdown', this.onPress)
         this.addEventListener('click', this.onClick)
         this.addEventListener('fc-show', this.onShow)
     }
@@ -172,6 +173,7 @@ class FcDeck extends LitElement {
         removeEventListener('scroll', this.onScroll)
         removeEventListener('resize', this.onResize)
         removeEventListener('hashchange', this.goToHash)
+        this.removeEventListener('pointerdown', this.onPress)
         this.removeEventListener('click', this.onClick)
         this.removeEventListener('fc-show', this.onShow)
     }
@@ -338,6 +340,15 @@ class FcDeck extends LitElement {
         }
     }
 
+    onPress = ({ clientX, clientY }) => {
+        this.pressedAt = { x: clientX, y: clientY }
+    }
+
+    // A drag selects text. The selection cannot tell, as it hides what is inside a shadow root.
+    isDrag({ clientX, clientY }) {
+        return this.pressedAt && Math.hypot(clientX - this.pressedAt.x, clientY - this.pressedAt.y) > 5
+    }
+
     onClick = (event) => {
         const link = comesFrom(event, 'a[href^="#"]')
         const linked = link && this.slideAt(link.hash)
@@ -345,7 +356,7 @@ class FcDeck extends LitElement {
         if (linked && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
             event.preventDefault()
             this.enter(linked)
-        } else if (!comesFrom(event, 'a, button, input, summary, dialog') && getSelection().isCollapsed) {
+        } else if (!comesFrom(event, 'a, button, input, summary, dialog') && getSelection().isCollapsed && !this.isDrag(event)) {
             this.reveal(event.target.closest('fc-slide'))
         }
     }
